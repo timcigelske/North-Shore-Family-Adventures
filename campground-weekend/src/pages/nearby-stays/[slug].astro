@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import {campgrounds} from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await campgrounds()).map(({data:c}) => ({params:{slug:c.slug},props:{c}}));
+}
+const {c}=Astro.props;
+const search = new URL('https://www.expedia.com/Hotel-Search');
+search.searchParams.set('destination', c.name + ', Wisconsin, United States');
+---
+<Base title={`Hotels near ${c.name}`} noindex={true}>
+  <div class="container">
+    <div class="page-intro">
+      <p class="eyebrow">Overnight options · {c.region}</p>
+      <h1>Hotels near {c.name}</h1>
+      <p>We may earn a commission through Stay22 if you book here, at no extra cost to you. <a href="/affiliate-disclosure/">Affiliate disclosure</a></p>
+    </div>
+    <article class="prose section">
+      <p>Check the drive to the campground entrance before you book. A room across the lake may look close on a map but take much longer to reach by road.</p>
+      <a class="button" rel="sponsored nofollow noopener" href={search.href}>Search Expedia for hotels ↗</a>
+      <p>If the campground isn’t listed, enter the nearest town and check your dates, total price and cancellation deadline.</p>
+      <a href={`/campgrounds/${c.slug}/`}>Back to {c.name}</a>
+    </article>
+  </div>
+  <script is:inline>
+(function (s, t, a, y, twenty, two) {
+s.Stay22 = s.Stay22 || {};
+s.Stay22.params = { lmaID: '6b301e37a8e2aeb771a6546b' };
+twenty = t.createElement(a);
+two = t.getElementsByTagName(a)[0];
+twenty.async = 1;
+twenty.src = y;
+two.parentNode.insertBefore(twenty, two);
+})(window, document, 'script', 'https://lma.stay22.com/letmeallez.js');
+</script>
+</Base>
