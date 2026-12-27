@@ -83,22 +83,63 @@ $$<HTMLFormElement>('form[data-inquiry]').forEach(f=>f.addEventListener('submit'
 
 if(location.pathname==='/contact/'&&/^#correction-[a-z0-9-]+$/.test(location.hash)){const field=$<HTMLInputElement>('#campground');if(field)field.value=location.hash.slice('#correction-'.length);}
 
-const stayMap = $<HTMLDetailsElement>('details[data-stay-map]');
-if (stayMap) {
-  const logStay = (name:string, placement:string) => event(name,{provider:'stay22',content_id:location.pathname,placement});
-  stayMap.addEventListener('toggle',()=>{
-    if (!stayMap.open) return;
-    const frame=stayMap.querySelector<HTMLIFrameElement>('iframe[data-map-src]');
-    if (frame && !frame.hasAttribute('src') && frame.dataset.mapSrc) frame.src=frame.dataset.mapSrc;
-    logStay('hotel_map_open','map');
-  });
-  $$<HTMLAnchorElement>('a[data-hotel]').forEach(link=>{
+
+function setupHotels(){
+  const oldOffer = document.querySelector<HTMLElement>('.cw-hotel');
+  const backup = document.querySelector<HTMLElement>('[data-backup-stay]');
+  const logStay = (name:string, placement:string,destination_id:string) => event(name,{provider:'stay22',content_id:location.pathname,placement,destination_id});
+  const trackLink=(link:HTMLAnchorElement)=>{
     const log = () => {
       if (link.hostname!=='www.stay22.com') return;
-      if (link.pathname.startsWith('/embed/')) logStay('hotel_map_external','map');
-      else if (link.pathname==='/allez/expedia') logStay('hotel_click','link');
+      const campaign=new URL(link.href).searchParams.get('campaign')||'';
+      if (link.pathname.startsWith('/embed/')) logStay('hotel_map_external','map',campaign);
+      else if (link.pathname==='/allez/expedia') logStay('hotel_click','link',campaign);
     };
     link.addEventListener('click',log);
     link.addEventListener('auxclick',e=>{if(e.button===1)log()});
-  });
+  };
+  if(oldOffer){
+
+    const note=document.createElement('p');
+    note.className='fine';
+    note.textContent='Opening a map or hotel search connects to Stay22, which may use cookies. Compare driving times to the campground before booking.';
+    oldOffer.append(note);
+    oldOffer.querySelectorAll<HTMLAnchorElement>('a[href*="/allez/expedia"]').forEach((link,i)=>{
+      const address=new URL(link.href).searchParams.get('address');
+      if(!address)return;
+      const map=new URL('https://www.stay22.com/embed/gm');
+      const slug=location.pathname.split('/').filter(Boolean).pop()||'camp';
+      map.search=new URLSearchParams({aid:'northshore',campaign:'cw-map-'+slug+'-town'+(i+1),address,zoom:'11',scroll:'disabled'}).toString();
+      const details=document.createElement('details');
+      details.dataset.stayMap='';
+      details.style.cssText='margin:1rem 0;min-width:0';
+      const summary=document.createElement('summary');
+      summary.style.cssText='cursor:pointer;font-weight:bold;padding:8px 0';
+      summary.textContent='Hotel map · '+address.split(',')[0];
+      const frame=document.createElement('iframe');
+      frame.title='Stay22 hotels near '+address;
+      frame.dataset.mapSrc=map.href;
+      frame.style.cssText='display:block;width:100%;height:470px;border:0;border-radius:8px;margin:10px 0';
+      const external=document.createElement('a');
+      external.href=map.href;external.rel='sponsored noopener nofollow';external.target='_blank';
+      external.textContent='Open hotel map in a new tab ↗';
+      details.append(summary,frame,external);
+      oldOffer.append(details);
+      if(backup){
+        const larger=backup.querySelector<HTMLAnchorElement>('a');
+        if(larger){larger.textContent="Compare stays on a larger page →";details.append(document.createElement('br'),larger)}
+        backup.hidden=true;
+      }
+    });
+  }
+  $$<HTMLAnchorElement>('.cw-hotel a, a[data-hotel]').forEach(trackLink);
+  $$<HTMLDetailsElement>('details[data-stay-map]').forEach(panel=>panel.addEventListener('toggle',()=>{
+    if(!panel.open)return;
+    const frame=panel.querySelector<HTMLIFrameElement>('iframe[data-map-src]');
+    if (!frame?.dataset.mapSrc) return;
+    if (!frame.hasAttribute('src')) frame.src=frame.dataset.mapSrc;
+    logStay('hotel_map_open','map',new URL(frame.dataset.mapSrc).searchParams.get('campaign')||'');
+  }));
 }
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setupHotels,{once:true});
+else setupHotels();
