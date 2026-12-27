@@ -82,3 +82,23 @@ $$<HTMLFormElement>('.signup').forEach(f=>f.addEventListener('submit',async e=>{
 $$<HTMLFormElement>('form[data-inquiry]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(!f.reportValidity())return;const s=f.querySelector<HTMLElement>('[role=status]')!,button=f.querySelector('button')!;button.disabled=true;try{const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f) as any).toString()});if(!response.ok)throw new Error();s.textContent='Your inquiry was accepted by the form endpoint. Email notification delivery is separate.';f.reset();}catch{s.textContent='We could not submit your inquiry. Please keep your message and try again later.';}finally{button.disabled=false;}}));
 
 if(location.pathname==='/contact/'&&/^#correction-[a-z0-9-]+$/.test(location.hash)){const field=$<HTMLInputElement>('#campground');if(field)field.value=location.hash.slice('#correction-'.length);}
+
+const stayMap = $<HTMLDetailsElement>('details[data-stay-map]');
+if (stayMap) {
+  const logStay = (name:string, placement:string) => event(name,{provider:'stay22',content_id:location.pathname,placement});
+  stayMap.addEventListener('toggle',()=>{
+    if (!stayMap.open) return;
+    const frame=stayMap.querySelector<HTMLIFrameElement>('iframe[data-map-src]');
+    if (frame && !frame.hasAttribute('src') && frame.dataset.mapSrc) frame.src=frame.dataset.mapSrc;
+    logStay('hotel_map_open','map');
+  });
+  $$<HTMLAnchorElement>('a[data-hotel]').forEach(link=>{
+    const log = () => {
+      if (link.hostname!=='www.stay22.com') return;
+      if (link.pathname.startsWith('/embed/')) logStay('hotel_map_external','map');
+      else if (link.pathname==='/allez/expedia') logStay('hotel_click','link');
+    };
+    link.addEventListener('click',log);
+    link.addEventListener('auxclick',e=>{if(e.button===1)log()});
+  });
+}

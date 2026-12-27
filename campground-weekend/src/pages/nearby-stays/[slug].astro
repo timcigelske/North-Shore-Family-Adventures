@@ -1,0 +1,47 @@
+---
+import Base from '../../layouts/Base.astro';
+import {campgrounds} from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await campgrounds()).map(({data:c}) => ({params:{slug:c.slug},props:{c}}));
+}
+const {c}=Astro.props;
+const search = new URL('https://www.expedia.com/Hotel-Search');
+search.searchParams.set('destination', c.name + ', Wisconsin, United States');
+const hotel = new URL('https://www.stay22.com/allez/expedia');
+hotel.search = new URLSearchParams({aid:'northshore',campaign:'cw-link-'+c.slug,link:search.href}).toString();
+const map = new URL('https://www.stay22.com/embed/gm');
+map.search = new URLSearchParams({aid:'northshore',campaign:'cw-map-'+c.slug,zoom:'11',scroll:'disabled'}).toString();
+if (c.coordinates) {
+  map.searchParams.set('lat',String(c.coordinates.lat));
+  map.searchParams.set('lng',String(c.coordinates.lon));
+  map.searchParams.set('venue',c.name);
+} else {
+  map.searchParams.set('address',c.name+', Wisconsin, United States');
+}
+---
+<Base title={`Hotels near ${c.name}`} noindex={true}>
+  <div class="container">
+    <div class="page-intro">
+      <p class="eyebrow">Overnight options · {c.region}</p>
+      <h1>Hotels near {c.name}</h1>
+      <p>We may earn a commission through Stay22 if you book here, at no extra cost to you. <a href="/affiliate-disclosure/">Affiliate disclosure</a></p>
+    </div>
+    <article class="prose section">
+      <p>Check the drive to the campground entrance before you book. A room across the lake may look close on a map but take much longer to reach by road.</p>
+      <a class="button" rel="sponsored nofollow noopener" href={hotel.href} data-hotel="link" target="_blank">Search Expedia for hotels ↗</a>
+      <p>If the campground isn’t listed, enter the nearest town and check your dates, total price and cancellation deadline.</p>
+      <details data-stay-map>
+        <summary>Compare hotels near {c.name} on a map</summary>
+        <iframe title={`Stay22 hotels near ${c.name}`} data-map-src={map.href} allowfullscreen></iframe>
+        <a href={map.href} data-hotel="map" rel="sponsored nofollow noopener" target="_blank">Open hotel map in a new tab ↗</a>
+      </details>
+      <a href={`/campgrounds/${c.slug}/`}>Back to {c.name}</a>
+    </article>
+  </div>
+  <style>
+    details{margin:1.5rem 0;border:1px solid currentColor;border-radius:12px;padding:1rem}
+    summary{cursor:pointer;font-weight:700}
+    iframe{width:100%;height:clamp(460px,65vh,610px);border:0;display:block;margin:1rem 0}
+  </style>
+</Base>
