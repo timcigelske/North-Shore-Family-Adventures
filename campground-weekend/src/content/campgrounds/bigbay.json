@@ -11,9 +11,9 @@
     "Lake Superior country",
     "state park"
   ],
-  "description": "Comparing drive-in and walk-in camping on Madeline Island. Water and showers are seasonal; winter camping is limited to designated electric sites.",
-  "bestFor": "Comparing drive-in and walk-in camping on Madeline Island",
-  "tradeoff": "Water and showers are seasonal; winter camping is limited to designated electric sites.",
+  "description": "Big Bay State Park remains open on Madeline Island. The campground and beach parking lot are closed for construction until roughly June 30, 2027.",
+  "bestFor": "The park is open for day trips, but the campground and beach parking lot are closed until roughly June 30, 2027",
+  "tradeoff": "Day visitors have limited parking at the park office and Point Picnic Area. Check the DNR construction notice before taking the ferry.",
   "operatorType": "public",
   "types": {
     "tent": true,
@@ -30,8 +30,8 @@
     "wifi": null
   },
   "petPolicy": "Pets must be attended and kept on a leash no longer than eight feet; check restricted areas.",
-  "season": "Confirm your dates, seasonal water and activity schedules directly with the operator.",
-  "accommodationNote": "Cabins and glamping have not been verified for this record.",
+  "season": "No winter camping during the 2026–27 construction closure. The DNR has not confirmed a reopening date.",
+  "accommodationNote": "The June date is an estimate. Wisconsin DNR will release 2027 campsites once it has a reopening date.",
   "bookingUrl": "https://wisconsin.goingtocamp.com/",
   "officialUrl": "https://dnr.wisconsin.gov/topic/parks/bigbay/recreation/camping",
   "coordinates": {
@@ -43,9 +43,18 @@
   "image": null,
   "sources": [
     {
+      "url": "https://dnr.wisconsin.gov/topic/parks/bigbay/conditions",
+      "title": "Wisconsin DNR — Big Bay State Park conditions",
+      "accessed": "2027-01-01",
+      "claims": [
+        "Construction dates and day-use parking",
+        "Reservation timing and availability alerts"
+      ]
+    },
+    {
       "url": "https://dnr.wisconsin.gov/topic/parks/bigbay/recreation/camping",
       "title": "Wisconsin DNR: Big Bay State Park camping information",
-      "accessed": "2026-10-27",
+      "accessed": "2027-01-01",
       "claims": [
         "Stay types and facilities explicitly described in this profile",
         "Accommodation restrictions and the official reservation route"
@@ -62,23 +71,28 @@
   ],
   "created": "2026-10-27",
   "published": "2026-10-27",
-  "modified": "2026-10-27",
-  "reviewed": "2026-10-27",
+  "modified": "2027-01-01",
+  "reviewed": "2027-01-01",
   "sections": [
     {
-      "heading": "What the operator confirms",
-      "text": "The family campground includes electric and walk-in sites. The operator requires tents on designated pads and wheeled campers on driveways."
+      "heading": "What’s open on Madeline Island?",
+      "text": "You can still visit Big Bay State Park during construction. Parking is limited to the park office and Point Picnic Area. The closure began September 8, 2026, and includes the electric sites normally available in winter."
     },
     {
-      "heading": "The choice that changes your trip",
-      "text": "Water and showers are seasonal; winter camping is limited to designated electric sites. Compare the exact accommodation and facility map before reserving."
+      "heading": "How to get a campsite alert",
+      "text": "Search for Big Bay State Park and your preferred dates in the Wisconsin reservation system. Choose “Notify Me” to get an email when sites become available. An alert does not reserve a campsite."
     },
     {
-      "heading": "Plan before you pay",
-      "text": "Check site fit, access, seasonal facilities, cancellation terms and the complete quoted cost. This is desk research, not a firsthand stay or a live availability check."
+      "heading": "Choosing a site after reopening",
+      "text": "The campground has 21 sites with electricity and seven walk-in sites. If you’re carrying gear, plan on a walk of 100 to 400 feet from the parking area. Showers and drinking water are seasonal."
     }
   ],
   "nearby": [
+    {
+      "name": "Big Bay construction and reopening updates",
+      "url": "https://dnr.wisconsin.gov/topic/parks/bigbay/conditions",
+      "note": "Check the DNR notice before planning a ferry trip or booking a campsite."
+    },
     {
       "name": "Operator maps and visitor information",
       "url": "https://dnr.wisconsin.gov/topic/parks/bigbay/recreation/camping",
