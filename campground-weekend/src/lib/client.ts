@@ -1,4 +1,5 @@
 import {initializeAdConsent} from './ad-consent.mjs';
+import {analyticsPolicy, type AnalyticsChoice} from './analytics-policy';
 import { estimate, type Costs } from './planner';
 type Camp={slug:string;name:string;description:string;region:string;county:string|null;aliases:string[];petPolicy:string|null;types:Record<string,boolean|null>;amenities:Record<string,boolean|null>;coordinates:{lat:number;lon:number}|null;officialUrl:string;operatorType:'public'|'private'};
 const $=<T extends HTMLElement=HTMLElement>(s:string)=>document.querySelector<T>(s);
@@ -15,17 +16,58 @@ $('#saved-clear')?.addEventListener('click',()=>{saves=[];storage.set('saved',sa
 $$('[data-print]').forEach(b=>b.addEventListener('click',()=>window.print()));
 async function copy(text:string,button:HTMLElement){try{await navigator.clipboard.writeText(text);button.textContent='Link copied';}catch{const input=document.createElement('input');input.value=text;input.setAttribute('aria-label','Copy this link');button.after(input);input.select();button.textContent='Select and copy the link';}}
 $$('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(location.origin+location.pathname,b)));
-// Analytics: basic consent. No Google requests until consent is granted.
+// Analytics: permit a regional US default only if no stored rejection or browser privacy signal applies. Else require an explicit choice.
 type Gtag=(...args:unknown[])=>void;
 const win=window as unknown as {dataLayer:unknown[];gtag?:Gtag;[key:string]:unknown;__tcfapi?:(command:string,version:number,callback:(data:any,success:boolean)=>void)=>void};
-let analyticsConsent=storage.get<string>('analytics-consent','unset'),gaLoaded=false,adLoaded=false;
+let storedChoice=storage.get<string>('analytics-consent','unset');
+const privacySignal=(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl===true || navigator.doNotTrack==='1';
+let analyticsConsent:AnalyticsChoice=analyticsPolicy(storedChoice,false,privacySignal),gaLoaded=false,adLoaded=false;
 const ga=document.body.dataset.ga4||'';
 function startAnalytics(){if(analyticsConsent!=='granted'||!ga||gaLoaded)return;gaLoaded=true;win.dataLayer=win.dataLayer||[];win.gtag=function(){win.dataLayer.push(arguments);};win.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});win.gtag('js',new Date());win.gtag('config',ga,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false});win.gtag('event','page_view',{page_location:location.origin+location.pathname,page_referrer:'',page_title:document.title});const s=document.createElement('script');s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(ga);s.async=true;document.head.append(s);}
 function event(name:string,params:Record<string,string>={}){if(analyticsConsent!=='granted'||!gaLoaded)return;const clean:Record<string,string>={};for(const k of ['provider','content_id','placement','destination_id'])if(params[k]&&/^[a-zA-Z0-9_/-]{1,100}$/.test(params[k]))clean[k]=params[k];win.gtag?.('event',name,clean);}
 const dialog=$<HTMLDialogElement>('#consent');
-$$('[data-consent-open]').forEach(b=>b.addEventListener('click',()=>dialog?.showModal()));
-$$('[data-consent]').forEach(b=>b.addEventListener('click',()=>{analyticsConsent=b.dataset.consent!;storage.set('analytics-consent',analyticsConsent);if(ga)win['ga-disable-'+ga]=analyticsConsent!=='granted';if(analyticsConsent==='granted'){if(gaLoaded)win.gtag?.('consent','update',{analytics_storage:'granted'});startAnalytics();}else{win.gtag?.('consent','update',{analytics_storage:'denied'});try{for(const item of document.cookie.split(';')){const name=item.split('=')[0].trim();if(/^_ga/.test(name)){document.cookie=`${name}=; Max-Age=0; Path=/`;document.cookie=`${name}=; Max-Age=0; Path=/; Domain=${location.hostname}`;}}}catch{}}dialog?.close();}));
-if(ga&&analyticsConsent==='unset')dialog?.showModal();startAnalytics();
+const notice=$('#analytics-notice'), footerStatus=$('#analytics-status'), noticeText=$('#analytics-notice-text'), preferenceText=$('#analytics-preference-status');
+let regionLookupPending=false;
+function renderConsent(){
+ if(notice)notice.hidden=!ga||privacySignal||analyticsConsent!=='unset'||regionLookupPending;
+ const status=privacySignal ? 'Analytics off: browser privacy signal.' : analyticsConsent==='granted' ? (storedChoice==='granted'?'Analytics on (your choice).':'Analytics on by default in the US.'):analyticsConsent==='denied'?'Analytics off (your choice).':'Analytics off until you allow it.';
+ if(footerStatus)footerStatus.textContent=ga?status:'Analytics disabled in preview.';
+ if(preferenceText)preferenceText.textContent=ga?status:'Analytics disabled in preview.';
+ if(noticeText)noticeText.textContent='Optional analytics help improve these guides. You can allow or reject cookies without interrupting your visit.';
+ $$<HTMLButtonElement>('[data-consent="granted"]').forEach(b=>b.disabled=privacySignal||!ga);
+}
+$$('[data-consent-open]').forEach(b=>b.addEventListener('click',()=>{renderConsent();dialog?.showModal();}));
+$$('[data-consent-close]').forEach(b=>b.addEventListener('click',()=>dialog?.close()));
+$$('[data-consent]').forEach(b=>b.addEventListener('click',()=>{
+ if(!ga){dialog?.close();return;}
+ const requested=b.dataset.consent;
+ if(requested!=='granted'&&requested!=='denied')return;
+ if(privacySignal&&requested==='granted')return;
+ storedChoice=requested;storage.set('analytics-consent',storedChoice);analyticsConsent=analyticsPolicy(storedChoice,false,privacySignal);
+ if(ga)win['ga-disable-'+ga]=analyticsConsent!=='granted';
+ if(analyticsConsent==='granted'){if(gaLoaded)win.gtag?.('consent','update',{analytics_storage:'granted'});startAnalytics();}
+ else{win.gtag?.('consent','update',{analytics_storage:'denied'});try{for(const item of document.cookie.split(';')){const name=item.split('=')[0].trim();if(/^_ga/.test(name)){document.cookie=`${name}=; Max-Age=0; Path=/`;document.cookie=`${name}=; Max-Age=0; Path=/; Domain=${location.hostname}`;}}}catch{}}
+ dialog?.close();renderConsent();
+}));
+async function initAnalytics(){
+ if(!ga){renderConsent();return;}
+ if(privacySignal||storedChoice==='denied'){win['ga-disable-'+ga]=true;renderConsent();return;}
+ if(storedChoice==='granted'){startAnalytics();renderConsent();return;}
+ // No analytics script during lookup. Cache only a coarse policy result for this tab, for at most 30 minutes.
+ regionLookupPending=true;renderConsent();let usDefault=false;
+ try {
+   const key='cw:analytics-region-v1';let cached:any=null;
+   try{cached=JSON.parse(sessionStorage.getItem(key)||'null');}catch{}
+   if(cached&&typeof cached.allowed==='boolean'&&typeof cached.checked==='number'&&Date.now()-cached.checked<1800000){usDefault=cached.allowed;}
+   else{
+     const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),3500);
+     try{const response=await fetch('/api/analytics-region',{signal:controller.signal,credentials:'omit',cache:'no-store'});if(response.ok){const result=await response.json();usDefault=result.allowDefault===true;try{sessionStorage.setItem(key,JSON.stringify({allowed:usDefault,checked:Date.now()}));}catch{}}}finally{clearTimeout(timeout);}
+   }
+ } catch { /* unknown or failed region: require explicit opt-in */ }
+ regionLookupPending=false;analyticsConsent=analyticsPolicy(storedChoice,usDefault,privacySignal);
+ if(analyticsConsent==='granted')startAnalytics();renderConsent();
+}
+void initAnalytics();
 $$<HTMLAnchorElement>('a[data-affiliate]').forEach(a=>a.addEventListener('click',()=>event('affiliate_click',{provider:a.dataset.affiliate||'',content_id:location.pathname,placement:a.dataset.placement||'',destination_id:a.dataset.destination||''})));
 initializeAdConsent({window,document,production:document.body.dataset.production==='true',cmpUrl:document.body.dataset.cmp||'',adClient:document.body.dataset.adsClient||''});
 // Directory state: fragment keys are allowlisted; arbitrary searches never enter analytics or the sitemap.
